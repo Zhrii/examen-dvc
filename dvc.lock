@@ -1,0 +1,156 @@
+schema: '2.0'
+stages:
+  split:
+    cmd: python src/data/split_data.py
+    deps:
+    - path: data/raw_data/raw.csv
+      hash: md5
+      md5: 617b56af2992376d5c3e91ad80823898
+      size: 333757
+    - path: src/data/split_data.py
+      hash: md5
+      md5: acd44b83d1620f926aa1d44a7d116feb
+      size: 1108
+    params:
+      params.yaml:
+        split:
+          test_size: 0.2
+          random_state: 42
+    outs:
+    - path: data/processed_data/X_test.csv
+      hash: md5
+      md5: 4170d3bfdbe259fb85a8db57e6dec8dc
+      size: 53116
+    - path: data/processed_data/X_train.csv
+      hash: md5
+      md5: c3aebb9ca9fc70585352e59f94e61466
+      size: 211624
+    - path: data/processed_data/y_test.csv
+      hash: md5
+      md5: 5659c7e1092bf7fbe819197319b01d2e
+      size: 6552
+    - path: data/processed_data/y_train.csv
+      hash: md5
+      md5: 1b1c1edc583303ba2e853ca05a7cdc3a
+      size: 26248
+  normalize:
+    cmd: python src/data/normalize_data.py
+    deps:
+    - path: data/processed_data/X_test.csv
+      hash: md5
+      md5: 4170d3bfdbe259fb85a8db57e6dec8dc
+      size: 53116
+    - path: data/processed_data/X_train.csv
+      hash: md5
+      md5: c3aebb9ca9fc70585352e59f94e61466
+      size: 211624
+    - path: src/data/normalize_data.py
+      hash: md5
+      md5: 261385ed513ad3f037c4f7166d20674c
+      size: 769
+    outs:
+    - path: data/processed_data/X_test_scaled.csv
+      hash: md5
+      md5: c11e902dadcf8d301bd3a07f9b5b3979
+      size: 57028
+    - path: data/processed_data/X_train_scaled.csv
+      hash: md5
+      md5: ca0bbe816f1755e8b0f929142dce27fc
+      size: 227432
+  gridsearch:
+    cmd: python src/models/grid_search.py
+    deps:
+    - path: data/processed_data/X_train_scaled.csv
+      hash: md5
+      md5: ca0bbe816f1755e8b0f929142dce27fc
+      size: 227432
+    - path: data/processed_data/y_train.csv
+      hash: md5
+      md5: 1b1c1edc583303ba2e853ca05a7cdc3a
+      size: 26248
+    - path: src/models/grid_search.py
+      hash: md5
+      md5: 694d6e56aedc937e62b61640d124bd64
+      size: 1053
+    params:
+      params.yaml:
+        gridsearch:
+          cv: 5
+          scoring: neg_mean_squared_error
+          param_grid:
+            n_estimators:
+            - 100
+            - 200
+            - 300
+            learning_rate:
+            - 0.05
+            - 0.1
+            max_depth:
+            - 3
+            - 5
+            subsample:
+            - 0.8
+            - 1.0
+        train:
+          random_state: 42
+    outs:
+    - path: models/data/best_params.pkl
+      hash: md5
+      md5: cc6e296aed8fca2d0dd8017293e2121d
+      size: 93
+  training:
+    cmd: python src/models/train_model.py
+    deps:
+    - path: data/processed_data/X_train_scaled.csv
+      hash: md5
+      md5: ca0bbe816f1755e8b0f929142dce27fc
+      size: 227432
+    - path: data/processed_data/y_train.csv
+      hash: md5
+      md5: 1b1c1edc583303ba2e853ca05a7cdc3a
+      size: 26248
+    - path: models/data/best_params.pkl
+      hash: md5
+      md5: cc6e296aed8fca2d0dd8017293e2121d
+      size: 93
+    - path: src/models/train_model.py
+      hash: md5
+      md5: d00a0142569b48483b1d953fb8bd064a
+      size: 916
+    params:
+      params.yaml:
+        train:
+          random_state: 42
+    outs:
+    - path: models/models/gbr_model.pkl
+      hash: md5
+      md5: 187c41fd6cb05ea571fd02b95ad30e1b
+      size: 410937
+  evaluate:
+    cmd: python src/models/evaluate_model.py
+    deps:
+    - path: data/processed_data/X_test_scaled.csv
+      hash: md5
+      md5: c11e902dadcf8d301bd3a07f9b5b3979
+      size: 57028
+    - path: data/processed_data/y_test.csv
+      hash: md5
+      md5: 5659c7e1092bf7fbe819197319b01d2e
+      size: 6552
+    - path: models/models/gbr_model.pkl
+      hash: md5
+      md5: 187c41fd6cb05ea571fd02b95ad30e1b
+      size: 410937
+    - path: src/models/evaluate_model.py
+      hash: md5
+      md5: f0b34dc729ecd7c4691fe9a1715ab86d
+      size: 1137
+    outs:
+    - path: data/predictions.csv
+      hash: md5
+      md5: ff78d136b7fbba5ae0159f37b458b128
+      size: 13323
+    - path: metrics/scores.json
+      hash: md5
+      md5: ca8b822ad18dd8c6192e3dc92fb45ab2
+      size: 126
